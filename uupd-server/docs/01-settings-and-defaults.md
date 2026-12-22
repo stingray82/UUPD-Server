@@ -4,7 +4,7 @@ UUPD Server can let licence owners replace a key or create child keys. These fea
 
 ## Change the site defaults
 
-1. In WordPress admin, open **Settings → UUPD Server**.
+1. In WordPress admin, open **UUPD Server → Settings**.
 2. Under **Key rotation**, choose whether customers may rotate their own keys by default. Administrators can always rotate a key.
 3. Under **Child licences**, choose whether customers may create child keys by default. Administrators can still create them.
 4. Optionally enter a **Default maximum child keys** number, then save. Leave it blank for automatic sizing.
