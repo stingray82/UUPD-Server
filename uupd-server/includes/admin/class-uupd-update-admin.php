@@ -114,6 +114,10 @@ class UUPD_Update_Admin {
         $loader_menu_title    = $m['loader_menu_title'][0] ?? '';
         $loader_parent_slug   = $m['loader_parent_slug'][0] ?? '';
         $loader_return_path   = $m['loader_return_path'][0] ?? '';
+        $loader_updater_namespace = $m['loader_updater_namespace'][0] ?? '';
+        $loader_updater_class = $m['loader_updater_class'][0] ?? '';
+        $loader_ui_namespace = $m['loader_ui_namespace'][0] ?? '';
+        $loader_ui_class = $m['loader_ui_class'][0] ?? '';
         $loader_inline_box    = ! empty( $m['loader_inline_box'][0] );
 
         // Packages + Files
@@ -204,6 +208,14 @@ class UUPD_Update_Admin {
                     sanitize_text_field( wp_unslash( $_POST[ "uupd_$f" ] ) )
                 );
             }
+        }
+
+        foreach ( [ 'loader_updater_namespace', 'loader_updater_class', 'loader_ui_namespace', 'loader_ui_class' ] as $field ) {
+            if ( ! isset( $_POST[ 'uupd_' . $field ] ) ) { continue; }
+            $value = trim( sanitize_text_field( wp_unslash( $_POST[ 'uupd_' . $field ] ) ) );
+            $namespace = false !== strpos( $field, 'namespace' );
+            if ( '' === $value ) { delete_post_meta( $post_id, $field ); }
+            elseif ( self::valid_php_name( $value, $namespace ) ) { update_post_meta( $post_id, $field, $value ); }
         }
 
         update_post_meta(
@@ -345,6 +357,24 @@ class UUPD_Update_Admin {
         return 'UUPD_' . $vendor_base . '_' . $slug_base;
     }
 
+	private static function valid_php_name( $value, $namespace ) {
+	    $value = ltrim( trim( (string) $value ), '\\' );
+	    $parts = explode( '\\', $value );
+	    if ( ! $namespace && count( $parts ) !== 1 ) { return false; }
+	    foreach ( $parts as $part ) { if ( ! preg_match( '/^[A-Za-z_][A-Za-z0-9_]*$/D', $part ) ) { return false; } }
+	    return true;
+	}
+
+	/** Normalize configured namespace or class names before embedding them in PHP. */
+	private static function safe_php_name( $value, $namespace, $fallback ) {
+	    $value = ltrim( trim( (string) $value ), '\\' );
+	    if ( self::valid_php_name( $value, $namespace ) ) {
+	        return $value;
+	    }
+
+	    return $fallback;
+	}
+
 	public function render_column( $col, $post_id ) {
 
 	    // Simple info columns first
@@ -436,6 +466,12 @@ class UUPD_Update_Admin {
 	    // Loader include paths from settings
 	    $updater_path   = get_option( 'uupd_loader_updater_path', '/inc/updater.php' );
 	    $licenseui_path = get_option( 'uupd_loader_license_ui_path', '/inc/class-uupd-license-ui.php' );
+	    $updater_namespace = get_post_meta( $post_id, 'loader_updater_namespace', true ) ?: get_option( 'uupd_loader_updater_namespace', 'UUPD\\V2' );
+	    $updater_class = get_post_meta( $post_id, 'loader_updater_class', true ) ?: get_option( 'uupd_loader_updater_class', 'UUPD_Updater_V2' );
+	    $ui_namespace = get_post_meta( $post_id, 'loader_ui_namespace', true ) ?: get_option( 'uupd_loader_ui_namespace', 'UUPD\\UI\\License\\V1' );
+	    $ui_class = get_post_meta( $post_id, 'loader_ui_class', true ) ?: get_option( 'uupd_loader_ui_class', 'UUPD_License_UI' );
+	    $updater_fqcn = '\\' . self::safe_php_name( $updater_namespace, true, 'UUPD\\V2' ) . '\\' . self::safe_php_name( $updater_class, false, 'UUPD_Updater_V2' );
+	    $ui_fqcn = '\\' . self::safe_php_name( $ui_namespace, true, 'UUPD\\UI\\License\\V1' ) . '\\' . self::safe_php_name( $ui_class, false, 'UUPD_License_UI' );
 
 	    if ( $updater_path && $updater_path[0] !== '/' ) {
 	        $updater_path = '/' . $updater_path;
@@ -481,7 +517,7 @@ class UUPD_Update_Admin {
 	"    require_once __DIR__ . '{$licenseui_path}';
 
 	" .
-	"    \\UUPD\\UI\\License\\V1\\UUPD_License_UI::register([
+	"    {$ui_fqcn}::register([
 	" .
 	"        'vendor'         => {$const_base}_VENDOR,
 	" .
@@ -513,7 +549,7 @@ class UUPD_Update_Admin {
 	"    ]);
 
 	" .
-	"    \\UUPD\\V2\\UUPD_Updater_V2::register([
+	"    {$updater_fqcn}::register([
 	" .
 	"        'vendor'      => {$const_base}_VENDOR,
 	" .
@@ -546,7 +582,7 @@ class UUPD_Update_Admin {
 	            return;
 	        }
 
-	        $inline_code = "<?php \UUPD\\UI\\License\\V1\\UUPD_License_UI::render_box_for( {$const_base}_SLUG, {$const_base}_VENDOR ); ?>";
+	        $inline_code = "<?php {$ui_fqcn}::render_box_for( {$const_base}_SLUG, {$const_base}_VENDOR ); ?>";
 
 	        echo '<button class="button uupd-copy-loader" data-code="' . esc_attr( $inline_code ) . '">' .
 	            esc_html__( 'Copy inline box', 'uupd-server' ) .
@@ -571,6 +607,8 @@ class UUPD_Update_Admin {
         if ( ! $screen || $screen->post_type !== 'update' || $screen->base !== 'edit' ) {
             return;
         }
+
+        wp_enqueue_script( 'jquery' );
 
         $js = "
             jQuery(document).on('click', '.uupd-copy-loader', function(e){

@@ -36,7 +36,7 @@ class UUPD_Admin_Menu {
             __( 'Settings', 'uupd-server' ),
             'manage_options',
             'uupd_server_settings',
-            [ $this, 'render_settings_redirect' ]
+            [ $this, 'render_settings_page' ]
         );
     }
 
@@ -49,11 +49,8 @@ class UUPD_Admin_Menu {
         exit;
     }
 
-    /**
-     * Redirect submenu click to the proper settings page.
-     */
-    public function render_settings_redirect() {
-        wp_safe_redirect( admin_url( 'options-general.php?page=uupd-server' ) );
-        exit;
+    /** Render settings directly under the UUPD Server menu. */
+    public function render_settings_page() {
+        ( new UUPD_Settings_Page() )->render_settings_page();
     }
 }

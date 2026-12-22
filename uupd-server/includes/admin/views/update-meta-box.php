@@ -160,6 +160,10 @@
         </td>
     </tr>
 
+    <?php foreach ( [ 'updater_namespace' => [ 'Updater namespace', $loader_updater_namespace, 'uupd_loader_updater_namespace', 'UUPD\\V2' ], 'updater_class' => [ 'Updater class', $loader_updater_class, 'uupd_loader_updater_class', 'UUPD_Updater_V2' ], 'ui_namespace' => [ 'License UI namespace', $loader_ui_namespace, 'uupd_loader_ui_namespace', 'UUPD\\UI\\License\\V1' ], 'ui_class' => [ 'License UI class', $loader_ui_class, 'uupd_loader_ui_class', 'UUPD_License_UI' ] ] as $key => $setting ) : ?>
+    <tr><th><label for="uupd_loader_<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $setting[0] ); ?></label></th><td><input type="text" class="regular-text code" id="uupd_loader_<?php echo esc_attr( $key ); ?>" name="uupd_loader_<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $setting[1] ); ?>" placeholder="<?php echo esc_attr( get_option( $setting[2], $setting[3] ) ); ?>"><p class="description"><?php esc_html_e( 'Leave blank to inherit the global default. Match the class declaration in the included client file.', 'uupd-server' ); ?></p></td></tr>
+    <?php endforeach; ?>
+
     <tr>
         <th><?php esc_html_e( 'Inline license box', 'uupd-server' ); ?></th>
         <td>

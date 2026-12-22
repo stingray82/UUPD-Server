@@ -29,3 +29,7 @@ Turning child creation off in the site settings revokes existing children of lic
 The existing licence check and activation endpoints continue to accept valid keys. Licensed products using the legacy metadata and download endpoints now also check that the key is currently usable. This means an old, rotated key or a child whose master is inactive cannot be used for a licensed download.
 
 If the product uses a remote download URL hosted elsewhere, UUPD can stop returning that URL to an invalid key, but it cannot revoke a copy of the external URL that someone already has.
+
+## Generated client class defaults
+
+Under **UUPD Server → Settings**, the loader options include global defaults for the updater namespace/class and license UI namespace/class. Defaults are `UUPD\V2\UUPD_Updater_V2` and `UUPD\UI\License\V1\UUPD_License_UI`. In an update's **Update Details** panel, set any of those four fields to override the global value for that licensed product. Leave a product field blank to inherit the current global value. The names must match the declarations in the updater and UI files included by the generated loader.

@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Settings page for UUPD Server.
+ * Settings form rendered under the UUPD Server menu.
  *
  * - API Bearer key
  * - Loader include paths (updater + license UI)
@@ -16,24 +16,9 @@ class UUPD_Settings_Page {
      * Called by UUPD_Core.
      */
     public function register_hooks() {
-        add_action( 'admin_menu', [ $this, 'add_settings_page' ] );
+        // Settings render under UUPD Server → Settings via UUPD_Admin_Menu.
     }
-
-    /**
-     * Adds the settings page under Settings → UUPD Server.
-     */
-    public function add_settings_page() {
-
-        add_options_page(
-            __( 'UUPD Server', 'uupd-server' ),
-            __( 'UUPD Server', 'uupd-server' ),
-            'manage_options',
-            'uupd-server',
-            [ $this, 'render_settings_page' ]
-        );
-    }
-
-    /**
+/**
      * Render & process the settings form.
      */
     public function render_settings_page() {
@@ -99,6 +84,13 @@ class UUPD_Settings_Page {
                 update_option( 'uupd_loader_license_ui_path', sanitize_text_field( $val ) );
             }
 
+            foreach ( [ 'updater_namespace' => 'UUPD\\V2', 'updater_class' => 'UUPD_Updater_V2', 'ui_namespace' => 'UUPD\\UI\\License\\V1', 'ui_class' => 'UUPD_License_UI' ] as $field => $default ) {
+                $key = 'uupd_loader_' . $field;
+                $value = isset( $_POST[ $key ] ) ? trim( sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) ) : '';
+                if ( '' === $value ) { update_option( $key, $default ); }
+                elseif ( self::valid_php_name( $value, strpos( $field, 'namespace' ) !== false ) ) { update_option( $key, $value ); }
+            }
+
             echo '<div class="updated"><p>' . esc_html__( 'Settings saved.', 'uupd-server' ) . '</p></div>';
         }
 
@@ -107,6 +99,10 @@ class UUPD_Settings_Page {
         $global_provider = get_option( 'uupd_global_provider', '' );
         $updater_path   = get_option( 'uupd_loader_updater_path', '/inc/updater.php' );
         $licenseui_path = get_option( 'uupd_loader_license_ui_path', '/inc/class-uupd-license-ui.php' );
+        $updater_namespace = get_option( 'uupd_loader_updater_namespace', 'UUPD\\V2' );
+        $updater_class = get_option( 'uupd_loader_updater_class', 'UUPD_Updater_V2' );
+        $ui_namespace = get_option( 'uupd_loader_ui_namespace', 'UUPD\\UI\\License\\V1' );
+        $ui_class = get_option( 'uupd_loader_ui_class', 'UUPD_License_UI' );
         ?>
         <div class="wrap">
             <h1><?php esc_html_e( 'UUPD Server Settings', 'uupd-server' ); ?></h1>
@@ -216,11 +212,23 @@ class UUPD_Settings_Page {
                         </td>
                     </tr>
 
+                    <?php foreach ( [ 'updater_namespace' => [ 'Updater namespace', $updater_namespace ], 'updater_class' => [ 'Updater class', $updater_class ], 'ui_namespace' => [ 'License UI namespace', $ui_namespace ], 'ui_class' => [ 'License UI class', $ui_class ] ] as $field => $setting ) : ?>
+                    <tr><th scope="row"><label for="uupd_loader_<?php echo esc_attr( $field ); ?>"><?php echo esc_html( $setting[0] ); ?></label></th><td><input type="text" class="regular-text code" id="uupd_loader_<?php echo esc_attr( $field ); ?>" name="uupd_loader_<?php echo esc_attr( $field ); ?>" value="<?php echo esc_attr( $setting[1] ); ?>"><p class="description"><?php esc_html_e( 'Global default used in generated client loaders; per-product values can override it.', 'uupd-server' ); ?></p></td></tr>
+                    <?php endforeach; ?>
+
                 </table>
 
                 <?php submit_button(); ?>
             </form>
         </div>
         <?php
+    }
+
+    private static function valid_php_name( $value, $namespace ) {
+        $value = ltrim( trim( (string) $value ), '\\' );
+        $parts = explode( '\\', $value );
+        if ( ! $namespace && count( $parts ) !== 1 ) { return false; }
+        foreach ( $parts as $part ) { if ( ! preg_match( '/^[A-Za-z_][A-Za-z0-9_]*$/D', $part ) ) { return false; } }
+        return true;
     }
 }
