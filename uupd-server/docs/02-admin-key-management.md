@@ -30,4 +30,4 @@ Change the master's status or expiry in the usual licence editor. UUPD checks th
 
 The master's activations and all active children's activations draw from one total. Each child also has its own cap. The child records are managed from the master rather than appearing as separate purchases in the customer list.
 
-If a customer cannot see an action, check the licence's feature choices, status, and child key maximum, then check the defaults under **Settings → UUPD Server**. New child keys appear under the master in the customer key manager.
+If a customer cannot see an action, check the licence's feature choices, status, and child key maximum, then check the defaults under **UUPD Server → Settings**. New child keys appear under the master in the customer key manager.
